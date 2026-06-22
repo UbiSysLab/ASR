@@ -1,0 +1,24 @@
+{
+  "model": "NVIDIA Parakeet-TDT-0.6B-v2 (Fine-tuned)",
+  "model_name": "parakeet-finetuned",
+  "model_path": "/home/himanshu/DRDO/Speech2Text/NVIDIA/Finetuning/nemo_experiments/Speech_To_Text_Finetuning_parakeetv2/2025-12-22_17-32-22/checkpoints/Speech_To_Text_Finetuning_parakeetv2.nemo",
+  "device": "cuda",
+  "timestamp": "20251222_182736",
+  "total_samples": 364,
+  "successful_transcriptions": 364,
+  "failed_transcriptions": 0,
+  "metrics": {
+    "wer": 3.33,
+    "cer": 1.43,
+    "mer": 3.28,
+    "wil": 4.99,
+    "wip": 95.01
+  },
+  "performance": {
+    "model_load_time_seconds": 9.46,
+    "total_audio_duration_seconds": 5152.29,
+    "total_transcription_time_seconds": 18.81,
+    "real_time_factor": 0.0037,
+    "avg_transcription_time_per_file": 0.052
+  }
+}
