@@ -1,5 +1,5 @@
 # Ignore NeMo checkpoint and experiment output directories
-nemo_experiments/
+
 
 # Ignore Python cache and common temp files
 __pycache__/
@@ -11,3 +11,4 @@ __pycache__/
 # Ignore OS files
 .DS_Store
 Thumbs.db
+Speech_To_Text_Finetuning_parakeetv2
