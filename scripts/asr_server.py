@@ -31,6 +31,8 @@ import soundfile as sf
 import torch
 from fastapi import FastAPI, File, HTTPException, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.background import BackgroundTask
+from starlette.responses import FileResponse
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir))
@@ -52,6 +54,8 @@ app.add_middleware(
 )
 
 MODEL = None
+TTS_PIPELINES = {}
+TTS_SAMPLE_RATE = 24000
 
 
 def load_model(model_path: Optional[str] = None):
@@ -67,6 +71,46 @@ def load_model(model_path: Optional[str] = None):
             MODEL = MODEL.to("cuda")
         print("ASR model loaded successfully")
     return MODEL
+
+
+def load_tts_pipeline(lang_code: str = "a"):
+    if lang_code not in TTS_PIPELINES:
+        try:
+            from kokoro import KPipeline
+        except ModuleNotFoundError as exc:
+            raise RuntimeError(
+                "Kokoro TTS is not installed. Install it with 'pip install kokoro>=0.9.2'. "
+                "Kokoro also requires espeak-ng to be available on the system PATH."
+            ) from exc
+
+        print(f"Loading Kokoro TTS pipeline | lang_code={lang_code}")
+        TTS_PIPELINES[lang_code] = KPipeline(lang_code=lang_code)
+        print("Kokoro TTS pipeline loaded successfully")
+
+    return TTS_PIPELINES[lang_code]
+
+
+def write_tts_wav(text: str, output_path: str, voice: str = "af_heart", lang_code: str = "a"):
+    pipeline = load_tts_pipeline(lang_code)
+    wrote_audio = False
+
+    with sf.SoundFile(
+        output_path,
+        mode="w",
+        samplerate=TTS_SAMPLE_RATE,
+        channels=1,
+        subtype="PCM_16",
+    ) as wav_file:
+        for _, _, audio in pipeline(text, voice=voice):
+            if hasattr(audio, "detach"):
+                audio = audio.detach().cpu().numpy()
+            wav_file.write(audio)
+            wrote_audio = True
+
+    if not wrote_audio:
+        raise RuntimeError("Kokoro did not return any audio for the supplied text.")
+
+    return output_path
 
 
 def has_ffmpeg() -> bool:
@@ -180,6 +224,45 @@ async def transcribe_audio(audio_file: UploadFile = File(...),
                 os.remove(path)
             except OSError:
                 pass
+
+
+@app.post("/synthesize")
+async def synthesize_speech(
+    text: str = Form(...),
+    voice: str = Form("af_heart"),
+    lang_code: str = Form("a"),
+):
+    text = text.strip()
+    voice = voice.strip() or "af_heart"
+    lang_code = lang_code.strip() or "a"
+
+    if not text:
+        raise HTTPException(400, "Text is required")
+    if len(text) > 5000:
+        raise HTTPException(400, "Text must be 5000 characters or fewer")
+
+    output_path = tempfile.NamedTemporaryFile(delete=False, suffix=".wav").name
+    try:
+        write_tts_wav(text, output_path, voice=voice, lang_code=lang_code)
+    except RuntimeError as exc:
+        try:
+            os.remove(output_path)
+        except OSError:
+            pass
+        raise HTTPException(500, str(exc)) from exc
+    except Exception as exc:
+        try:
+            os.remove(output_path)
+        except OSError:
+            pass
+        raise HTTPException(500, f"Speech synthesis failed: {exc}") from exc
+
+    return FileResponse(
+        output_path,
+        media_type="audio/wav",
+        filename="tts-output.wav",
+        background=BackgroundTask(lambda: os.path.exists(output_path) and os.remove(output_path)),
+    )
 
 
 

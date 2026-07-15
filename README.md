@@ -27,6 +27,7 @@ conda activate nemo
 ```cmd
 pip install nemo_toolkit[asr]
 pip install gradio
+pip install "kokoro>=0.9.2" soundfile
 ```
 
 ### 4. Optional but recommended:
@@ -36,6 +37,7 @@ pip install gradio
   ```cmd
   pip install librosa
   ```
+- `espeak-ng` available in PATH for Kokoro text-to-speech.
 
 ### UI
 
@@ -60,6 +62,10 @@ This is the cleanest mode for using the ASR model without the React UI.
 3. Test the API with a recorded file:
    ```cmd
    curl -X POST "http://127.0.0.1:8000/transcribe" -F "audio_file=@path\to\your_recording.webm"
+   ```
+4. Generate speech with Kokoro TTS:
+   ```cmd
+   curl -X POST "http://127.0.0.1:8000/synthesize" -F "text=Move to checkpoint alpha." --output tts-output.wav
    ```
 
 ## Run with UI
@@ -98,6 +104,7 @@ Then open the Gradio URL printed in the terminal.
 - Always run `python scripts\asr_server.py` from the repository root, not from `scripts\` itself.
 - If the UI shows a React error, make sure the backend returns plain text under the `text` field.
 - If your display goes black during transcription, the model may be using the GPU too aggressively. Run the backend on CPU or use a separate inference machine.
+- Kokoro TTS uses the default English voice `af_heart` at 24 kHz WAV output.
 
 ## Troubleshooting
 

@@ -1,15 +1,25 @@
 import React from "react";
-import { Mic, Activity, StopCircle } from "lucide-react";
+import { Activity, Loader2, Mic, Volume2 } from "lucide-react";
 import clsx from "clsx";
 
 const AudioWidget = ({
   isRecording,
   onToggleRecording,
   transcript,
+  transcriptAudioUrl,
+  transcriptAudioError,
+  isSynthesizingTranscript,
+  onPlayTranscriptAudio,
   isLoadingTranscript,
   error,
   mode,
   onModeChange,
+  ttsText,
+  onTtsTextChange,
+  onSynthesizeSpeech,
+  isSynthesizingSpeech,
+  ttsAudioUrl,
+  ttsError,
 }) => {
   return (
     <div className="absolute top-24 right-1/2 translate-x-1/2 z-[1000] w-[400px]">
@@ -67,12 +77,45 @@ const AudioWidget = ({
 
         {transcript && !isLoadingTranscript && (
           <div className="w-full bg-slate-50 border border-slate-200 rounded-md p-4 text-left mb-4 text-sm text-slate-800">
-            <div className="font-semibold mb-2 text-slate-700">Transcript</div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="font-semibold text-slate-700">Transcript</div>
+              <button
+                type="button"
+                onClick={onPlayTranscriptAudio}
+                disabled={isSynthesizingTranscript}
+                className={clsx(
+                  "inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-semibold transition-all duration-200",
+                  "bg-emerald-600 text-white hover:bg-emerald-700",
+                  isSynthesizingTranscript && "opacity-70 cursor-not-allowed",
+                )}
+              >
+                {isSynthesizingTranscript ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+                Play Audio
+              </button>
+            </div>
             <p>
               {typeof transcript === "string"
                 ? transcript
                 : JSON.stringify(transcript)}
             </p>
+            {transcriptAudioError && (
+              <div className="mt-2 text-xs text-red-600">
+                {transcriptAudioError}
+              </div>
+            )}
+            {transcriptAudioUrl && (
+              <audio
+                controls
+                src={transcriptAudioUrl}
+                className="mt-3 h-9 w-full"
+              >
+                <track kind="captions" />
+              </audio>
+            )}
           </div>
         )}
 
@@ -82,6 +125,56 @@ const AudioWidget = ({
             <p>{error}</p>
           </div>
         )}
+
+        <div className="w-full border-t border-slate-200 pt-4 mt-1">
+          <label
+            htmlFor="tts-text"
+            className="block text-xs font-semibold text-slate-600 mb-2"
+          >
+            Text to Speech
+          </label>
+          <textarea
+            id="tts-text"
+            value={ttsText}
+            onChange={(event) => onTtsTextChange(event.target.value)}
+            rows={3}
+            maxLength={5000}
+            className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            placeholder="Enter text to generate speech..."
+          />
+          {ttsError && (
+            <div className="mt-2 text-left text-xs text-red-600">{ttsError}</div>
+          )}
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onSynthesizeSpeech}
+              disabled={isSynthesizingSpeech || !ttsText.trim()}
+              className={clsx(
+                "inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-all duration-200",
+                "bg-emerald-100 text-emerald-700 hover:bg-emerald-200",
+                (isSynthesizingSpeech || !ttsText.trim()) &&
+                  "opacity-70 cursor-not-allowed",
+              )}
+            >
+              {isSynthesizingSpeech ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Volume2 className="h-4 w-4" />
+              )}
+              Generate
+            </button>
+            {ttsAudioUrl && (
+              <audio
+                controls
+                src={ttsAudioUrl}
+                className="h-9 min-w-0 flex-1"
+              >
+                <track kind="captions" />
+              </audio>
+            )}
+          </div>
+        </div>
 
         {/* Action Button */}
         <button
